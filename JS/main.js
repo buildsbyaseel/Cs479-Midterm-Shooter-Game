@@ -3,10 +3,10 @@ let canvas = document.getElementById('GameZone');
 let context = canvas.getContext('2d');
 
 // Player Constants
-const startingX = 50, startingY = 50, shipLength = 50, playerSpeed = 5;
+const startingX = canvas.width / 2, startingY = canvas.height - 60, shipLength = 50, playerSpeed = 5;
 
-// Flags to tracked which keys are pressed
-let up = false, down = false, space = false;
+// Flags to track which keys are pressed
+let up = false, down = false, left = false, right = false, space = false;
 
 // Track the user's score
 let score = 0;
@@ -14,11 +14,11 @@ let score = 0;
 // The delay between enemies (in milliseconds)
 let timeBetweenEnemies = 5 * 1000;
 
-// ID to track the spawn timeout
-let timeoutId = null;
-
 // An array for enemies (in case there are more than one)
 let enemies = [];
+
+// An array for bullets
+let bullets = [];
 
 // Add an enemy object to the array
 const enemyBaseSpeed = 2;
@@ -30,41 +30,63 @@ let ship = {
     l: shipLength,
     s: playerSpeed,
     draw: function() {
-      // Using the context.fillRect and other shape drawing functions, draw the ship. You should have a basic ship shape, and a cannon, to show where bullets should appear from.
         context.fillStyle = '#FF0000';
+        context.fillRect(this.x, this.y, this.l, this.l);
+        context.fillStyle = '#000000';
+        context.fillRect(this.x + this.l / 2 - 2.5, this.y, 5, 10);
     }
-  };
+};
 
-  // Create a function to create an enemy and add it to the enemy list. This should be a square that is smaller than the player ship with a random size and speed.
+// Create a function to create an enemy and add it to the enemy list
 function makeEnemy() {
-    return ;
+    let enemy = {
+        x: canvas.width,
+        y: Math.random() * (canvas.height - 20) + 10,
+        size: Math.random() * 20 + 10,
+        speed: Math.random() * 2 + enemyBaseSpeed,
+        draw: function() {
+            context.fillStyle = '#00FF00';
+            context.fillRect(this.x, this.y, this.size, this.size);
+        }
+    };
+    enemies.push(enemy);
+
+    // Schedule the next enemy to be created
+    setTimeout(makeEnemy, timeBetweenEnemies);
 }
 
-// Create a function to check to see if A is inbetween B and C. Should return true or false;
+// Create a function to check to see if A is in between B and C
 function isWithin(a, b, c) {
-    return ;
+    return a >= b && a <= c;
 }
 
-// Using isWithin, check to see if two objects are colliding. think about checking the x and the y value.
+// Using isWithin, check to see if two objects are colliding
 function isColliding(a, b) {
-    return ;
+    return (
+        isWithin(a.x, b.x, b.x + b.size) &&
+        isWithin(a.y, b.y, b.y + b.size) ||
+        isWithin(b.x, a.x, a.x + a.l) &&
+        isWithin(b.y, a.y, a.y + a.l)
+    );
 }
 
 // Show the game menu and instructions
 function menu() {
-  erase();
-  context.fillStyle = '#000000';
-  context.font = '36px Arial';
-  context.textAlign = 'center';
-  context.fillText('Click to Start', canvas.width / 2, canvas.height / 2);
+    erase();
+    context.fillStyle = '#000000';
+    context.font = '36px Arial';
+    context.textAlign = 'center';
+    context.fillText('Click to Start', canvas.width / 2, canvas.height / 2);
 
-  canvas.addEventListener('click', startGame);
+    canvas.addEventListener('click', startGame);
 }
 
-// This codes happens when the game starts.
+// This code happens when the game starts
 function startGame() {
     // Kick off the draw loop
     draw();
+    // Start spawning enemies
+    makeEnemy();
     // Stop listening for click events
     canvas.removeEventListener('click', startGame);
 }
@@ -79,60 +101,119 @@ function endGame() {
     context.fillText('Game Over. Final Score: ' + score, canvas.width / 2, canvas.height / 2);
 }
 
-// create the listener for keydown events. Use KeyCodes to perform the actions. You need an keydown for:
-// UP, DOWN, SHOOT 
-canvas.addEventListener('keydown', function(event) {
-  
+// Create the listener for keydown events
+document.addEventListener('keydown', function(event) {
+    if (event.keyCode === 38) up = true; // UP
+    if (event.keyCode === 40) down = true; // DOWN
+    if (event.keyCode === 37) left = true; // LEFT
+    if (event.keyCode === 39) right = true; // RIGHT
+    if (event.keyCode === 32) space = true; // SPACE
 });
 
-// Listen for keyup events. 
-// This is for any event you want to perform something when an key is lifted up, like to stop moving up or down when you stop pressing the relevant button.
-canvas.addEventListener('keyup', function(event) {
-
+// Listen for keyup events
+document.addEventListener('keyup', function(event) {
+    if (event.keyCode === 38) up = false; // UP
+    if (event.keyCode === 40) down = false; // DOWN
+    if (event.keyCode === 37) left = false; // LEFT
+    if (event.keyCode === 39) right = false; // RIGHT
+    if (event.keyCode === 32) space = false; // SPACE
 });
 
 // Clear the canvas
 function erase() {
-  context.fillStyle = '#FFFFFF';
-  context.fillRect(0, 0, 600, 400);
+    context.fillStyle = '#FFFFFF';
+    context.fillRect(0, 0, canvas.width, canvas.height);
 }
 
-// Create a function to activate when the ship shoots. This should be an object that is tracked, so that you can see if it collides with enemies.
+// Create a function to activate when the ship shoots
 function shoot() {
-  
+    if (space) {
+        let bullet = {
+            x: ship.x + ship.l / 2 - 2.5,
+            y: ship.y,
+            size: 5,
+            speed: 10,
+            draw: function() {
+                context.fillStyle = '#000000';
+                context.fillRect(this.x, this.y, this.size, this.size);
+            }
+        };
+        bullets.push(bullet);
+    }
 }
 
 // The main draw loop
 function draw() {
-  erase();
-  let gameOver = false;
-  // Draw and move the enemies. Remember to iterate over the list of them, and to move them base on their speed.
-  
+    erase();
+    let gameOver = false;
 
-  // Check to see if an any enemy collides with your ship. If it does, set gameOver to be true.
-  
+    // Draw and move the enemies
+    for (let i = 0; i < enemies.length; i++) {
+        let enemy = enemies[i];
+        enemy.x -= enemy.speed;
+        enemy.draw();
 
-  // Move the ship, based on if any of the movement flags are true.
+        // Check for collision with the ship
+        if (isColliding(ship, enemy)) {
+            gameOver = true;
+        }
 
-  // Create a clamp code, so that if the ship would be out of bounds (off the canvas) it instead is drawn within the canvas.
-  
+        // Remove off-screen enemies
+        if (enemy.x < 0) {
+            enemies.splice(i, 1);
+            i--;
+        }
+    }
 
-  // Draw the player ship
-  ship.draw();
+    // Move the ship
+    if (up && ship.y > 0) ship.y -= ship.s;
+    if (down && ship.y < canvas.height - ship.l) ship.y += ship.s;
+    if (left && ship.x > 0) ship.x -= ship.s;
+    if (right && ship.x < canvas.width - ship.l) ship.x += ship.s;
 
-  // Draw any and all bullets. Make sure to check:
-  // 1) If the bullet collides with an enemy :: Destroy the bullet and the enemy, and add 1 to the player's score.
-  // 2) If the bullet hits the wall of the canvas :: destroy the bullet.
+    // Shoot
+    shoot();
+
+    // Draw and move bullets
+    for (let i = 0; i < bullets.length; i++) {
+        let bullet = bullets[i];
+        bullet.y -= bullet.speed;
+        bullet.draw();
+
+        // Check for collision with enemies
+        for (let j = 0; j < enemies.length; j++) {
+            let enemy = enemies[j];
+            if (isColliding(bullet, enemy)) {
+                enemies.splice(j, 1);
+                bullets.splice(i, 1);
+                i--;
+                score++;
+                break;
+            }
+        }
+
+        // Remove off-screen bullets
+        if (bullet.y < 0) {
+            bullets.splice(i, 1);
+            i--;
+        }
+    }
+
+    // Draw the player ship
+    ship.draw();
+
+    // Draw the score
+    context.fillStyle = '#000000';
+    context.font = '16px Arial';
+    context.fillText('Score: ' + score, 20, 40);
 
 
-  // Draw the score at the top left of the canvas.
-
-  // End or continue the game
-  if (gameOver) {
-    endGame();
-  } else {
-    window.requestAnimationFrame(draw);
-  }
+    // End or continue the game
+    if (gameOver) {
+        endGame();
+    } else {
+        window.requestAnimationFrame(draw);
+    }
 }
 
 // Start the game
