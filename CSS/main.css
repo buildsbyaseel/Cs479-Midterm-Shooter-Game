@@ -2,12 +2,46 @@
     --main-background: white;
 }
 
-html, body{
-    all:unset;
-    height:100%;
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
 }
 
-
-body{
+body {
     background-color: var(--main-background);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+}
+
+main.page {
+    text-align: center;
+    width: 100%;
+    max-width: 800px;
+    margin: auto;
+}
+
+.canvas-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+canvas {
+    border: 2px solid black;
+    margin: 20px 0;
+}
+
+.controls {
+    font-size: 16px;
+    color: #333;
+}
+
+footer {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #666;
 }
